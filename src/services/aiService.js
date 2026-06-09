@@ -210,7 +210,7 @@ ${resumeText}
           contents: prompt,
           config: {
             responseMimeType: "application/json",
-            temperature: 0.1,
+            temperature: 0,
           },
         });
 
