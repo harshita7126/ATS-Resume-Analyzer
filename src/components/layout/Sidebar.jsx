@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { Home, Upload, FileText, Info, Sun, Moon } from 'lucide-react';
+import { Home, Upload, FileText, Info, Sun } from 'lucide-react';
 import { cn } from '../../utils/cn';
 
 const navigation = [
@@ -44,17 +44,8 @@ export default function Sidebar({ theme, toggleTheme }) {
           onClick={toggleTheme}
           className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors text-text-muted hover:bg-slate-100 hover:text-text-main dark:hover:bg-slate-800 cursor-pointer text-left w-full"
         >
-          {theme === 'dark' ? (
-            <>
-              <Sun className="h-5 w-5 shrink-0 text-amber-500 animate-[spin_8s_linear_infinite]" />
-              <span>Light Mode</span>
-            </>
-          ) : (
-            <>
-              <Moon className="h-5 w-5 shrink-0 text-slate-500" />
-              <span>Dark Mode</span>
-            </>
-          )}
+          <Sun className="h-5 w-5 shrink-0 text-amber-500 animate-[spin_8s_linear_infinite]" />
+          <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
         </button>
 
         <NavLink

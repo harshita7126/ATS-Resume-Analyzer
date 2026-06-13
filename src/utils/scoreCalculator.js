@@ -111,3 +111,167 @@ export function calculateResumeMatch(matchedSkills, missingSkills) {
 
   return Math.round((matched / total) * 100);
 }
+
+/**
+ * Calculates all 5 sub-scores deterministically.
+ * 
+ * @param {string} resumeText - The raw text of the resume
+ * @param {Array<string>} extractedKeywords - All extracted keywords from the JD (optional)
+ * @param {Array<string>} matchedSkills - Pre-calculated matched skills (optional)
+ * @param {Array<string>} missingSkills - Pre-calculated missing skills (optional)
+ * @param {string} jobDescription - The raw job description text (optional)
+ * @param {number} detectedSkillsCount - The count of detected resume skills (optional)
+ * @returns {Object} - The score breakdown containing keywords, technicalSkills, projects, formatting, and education
+ */
+export function calculateDeterministicBreakdown({
+  resumeText = "",
+  hasJd = false,
+  matchedRequiredCount = 0,
+  totalRequiredCount = 0,
+  matchedPreferredCount = 0,
+  totalPreferredCount = 0,
+  detectedSkillsCount = 0
+}) {
+  let keywords = 0;
+  let technicalSkills = 0;
+
+  if (hasJd) {
+    // Calculate Keyword Score (40 points max)
+    if (totalRequiredCount > 0 && totalPreferredCount > 0) {
+      keywords = Math.round(((matchedRequiredCount / totalRequiredCount) * 0.8 + 
+                             (matchedPreferredCount / totalPreferredCount) * 0.2) * 40);
+    } else if (totalRequiredCount > 0) {
+      keywords = Math.round((matchedRequiredCount / totalRequiredCount) * 40);
+    } else if (totalPreferredCount > 0) {
+      keywords = Math.round((matchedPreferredCount / totalPreferredCount) * 40);
+    }
+
+    // Calculate Technical Skills Score (20 points max)
+    if (totalRequiredCount > 0 && totalPreferredCount > 0) {
+      technicalSkills = Math.round(((matchedRequiredCount / totalRequiredCount) * 0.8 + 
+                                    (matchedPreferredCount / totalPreferredCount) * 0.2) * 20);
+    } else if (totalRequiredCount > 0) {
+      technicalSkills = Math.round((matchedRequiredCount / totalRequiredCount) * 20);
+    } else if (totalPreferredCount > 0) {
+      technicalSkills = Math.round((matchedPreferredCount / totalPreferredCount) * 20);
+    }
+  } else {
+    // Resume-only scan
+    keywords = Math.min(40, Math.round(detectedSkillsCount * 2.5));
+    technicalSkills = Math.min(20, Math.round(detectedSkillsCount * 1.5));
+  }
+
+  // 3. Projects & Experience Score (20 points)
+  let projects = 0;
+  // Experience Section Detection (max 10 points)
+  const hasExperienceSection = /\b(experience|employment|work history|professional history|career history|job history|work experience)\b/i.test(resumeText);
+  if (hasExperienceSection) {
+    projects += 8;
+  }
+  const experienceTerms = (resumeText.match(/\b(engineer|developer|analyst|intern|manager|coordinator|specialist|consultant|designer)\b/gi) || []).length;
+  projects += Math.min(2, experienceTerms * 0.5);
+
+  // Projects Section Detection (max 10 points)
+  const hasProjectsSection = /\b(projects?|portfolio|personal projects?|academic projects?|selected projects?)\b/i.test(resumeText);
+  if (hasProjectsSection) {
+    projects += 8;
+  }
+  const projectTerms = (resumeText.match(/\b(project|github\.com\/|gitlab\.com\/|bitbucket\.org\/)\b/gi) || []).length;
+  projects += Math.min(2, projectTerms * 0.5);
+  projects = Math.min(20, Math.round(projects));
+
+  // 4. Resume Structure & Formatting Score (10 points)
+  let formatting = 0;
+  let sectionsFound = 0;
+  if (/\b(education|academic|university|college|degree)\b/i.test(resumeText)) sectionsFound++;
+  if (/\b(experience|employment|work history|professional history|work experience)\b/i.test(resumeText)) sectionsFound++;
+  if (/\b(skills|technical skills|technologies|expertise|proficiencies)\b/i.test(resumeText)) sectionsFound++;
+  if (/\b(projects?|portfolio|personal projects?|academic projects?)\b/i.test(resumeText)) sectionsFound++;
+  if (/\b(summary|executive summary|objective|about me|profile)\b/i.test(resumeText)) sectionsFound++;
+  formatting += Math.min(5, sectionsFound * 1.0);
+
+  const hasEmail = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/.test(resumeText);
+  const hasPhone = /\b(\+?\d{1,4}[-.\s]?)?\(?\d{2,4}\)?[-.\s]?\d{2,4}[-.\s]?\d{3,4}\b/.test(resumeText);
+  const hasLinks = /\b(linkedin\.com|github\.com|portfolio)\b/i.test(resumeText);
+  if (hasEmail) formatting += 1;
+  if (hasPhone) formatting += 1;
+  if (hasLinks) formatting += 1;
+
+  const wordCount = resumeText.trim().split(/\s+/).filter(Boolean).length;
+  if (wordCount >= 200 && wordCount <= 1200) {
+    formatting += 2;
+  } else if (wordCount > 50) {
+    formatting += 1;
+  }
+  formatting = Math.min(10, Math.round(formatting));
+
+  // 5. Education & Certifications Score (10 points)
+  let education = 0;
+  const hasEducation = /\b(education|academic|university|college|school|studies)\b/i.test(resumeText);
+  if (hasEducation) {
+    education += 3;
+  }
+  const hasDegree = /\b(bachelor|master|degree|b\.tech|m\.tech|b\.s\b|m\.s\b|b\.e\b|m\.e\b|phd|diploma|gpa|cgpa)\b/i.test(resumeText);
+  if (hasDegree) {
+    education += 2;
+  }
+  const hasCertifications = /\b(certifications?|certified|credentials?|courses?|licenses?|nanodegree)\b/i.test(resumeText);
+  if (hasCertifications) {
+    education += 3;
+  }
+  const certTerms = (resumeText.match(/\b(aws|azure|gcp|cisco|oracle|scrum|microsoft|google)\s+(certified|certification|associate|professional)\b/gi) || []).length;
+  education += Math.min(2, certTerms * 1.0);
+  console.log("--- DETERMINISTIC SCORE BREAKDOWN LOG ---", {
+    keywords,
+    technicalSkills,
+    projects,
+    formatting,
+    education,
+    hasExperienceSection,
+    hasProjectsSection,
+    hasEducation,
+    hasDegree,
+    hasCertifications,
+    wordCount
+  });
+
+  return {
+    keywords,
+    technicalSkills,
+    projects,
+    formatting,
+    education
+  };
+}
+
+/**
+ * Calculates a weighted Job Match percentage.
+ * Required skills carry 80% weight, and Preferred skills carry 20% weight.
+ * 
+ * @param {Array<string>} matchedRequired - List of matched Required skills
+ * @param {number} totalRequiredCount - Total count of Required skills in the JD
+ * @param {Array<string>} matchedPreferred - List of matched Preferred skills
+ * @param {number} totalPreferredCount - Total count of Preferred skills in the JD
+ * @returns {number} - Match percentage in [0, 100]
+ */
+export function calculateWeightedResumeMatch(
+  matchedRequired = [],
+  totalRequiredCount = 0,
+  matchedPreferred = [],
+  totalPreferredCount = 0
+) {
+  if (totalRequiredCount === 0 && totalPreferredCount === 0) return 0;
+
+  const reqMatchRate = totalRequiredCount > 0 ? (matchedRequired.length / totalRequiredCount) : 1.0;
+  const prefMatchRate = totalPreferredCount > 0 ? (matchedPreferred.length / totalPreferredCount) : 1.0;
+
+  if (totalRequiredCount > 0 && totalPreferredCount > 0) {
+    return Math.round((reqMatchRate * 0.8 + prefMatchRate * 0.2) * 100);
+  } else if (totalRequiredCount > 0) {
+    return Math.round(reqMatchRate * 100);
+  } else {
+    return Math.round(prefMatchRate * 100);
+  }
+}
+
+

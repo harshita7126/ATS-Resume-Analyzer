@@ -6,32 +6,131 @@
  * This module ensures that:
  * 1. All keywords are normalized to lowercase for consistent comparison.
  * 2. Duplicates are removed (keeping the first occurrence's display text).
- * 3. Semantic equivalents are merged (e.g., "git" and "github" both → "Version Control").
+ * 3. Semantic equivalents are merged (e.g., "git" and "github" both → "Git").
  * 4. "Missing" keywords are truly missing — not just variants of skills already found.
- * 
- * Production fix: Added substring/containment checks in filterMissingKeywords()
- * to prevent false "missing" reports (e.g., "React" marked missing when "React.js" exists).
  */
 
 /**
  * Maps common keyword variants to a canonical representation.
- * This prevents duplicates like "git" + "github" from inflating counts.
+ * This prevents duplicates and handles semantic matching.
  */
 const semanticMapping = {
-  "java": "Object-Oriented Programming",
-  "c++": "Object-Oriented Programming",
-  "git/github": "Version Control",
-  "git": "Version Control",
-  "github": "Version Control",
-  "codechef": "Problem Solving",
-  "hackerearth": "Problem Solving",
-  "leetcode": "Problem Solving",
+  // Programming Languages
+  "javascript": "JavaScript",
+  "js": "JavaScript",
+  "javascript es6+": "JavaScript",
+  "javascript es6": "JavaScript",
+  "es6+": "JavaScript",
+  "es6": "JavaScript",
+  "typescript": "TypeScript",
+  "ts": "TypeScript",
+  "python": "Python",
+  "java": "Java",
+  "c++": "C++",
+  "c#": "C#",
+  "go": "Go",
+  "golang": "Go",
+  "rust": "Rust",
+  "ruby": "Ruby",
+  "php": "PHP",
+  "swift": "Swift",
+  "kotlin": "Kotlin",
+  "sql": "SQL",
+  "html": "HTML",
+  "html5": "HTML",
+  "css": "CSS",
+  "css3": "CSS",
+
+  // Frontend Frameworks & Libraries
   "react.js": "React",
+  "reactjs": "React",
+  "react": "React",
+  "angular": "Angular",
+  "angularjs": "Angular",
+  "vue.js": "Vue.js",
+  "vuejs": "Vue.js",
+  "vue": "Vue.js",
+  "next.js": "Next.js",
+  "nextjs": "Next.js",
+  "next": "Next.js",
+  "svelte": "Svelte",
+  "jquery": "jQuery",
+  "tailwind css": "Tailwind CSS",
+  "tailwind": "Tailwind CSS",
+  "bootstrap": "Bootstrap",
+  "vite": "Vite",
+  "redux": "Redux",
+  "react router": "React Router",
+  "recharts": "Recharts",
+
+  // Backend & Databases
   "node.js": "Node",
+  "nodejs": "Node",
+  "node": "Node",
+  "express.js": "Express.js",
+  "expressjs": "Express.js",
+  "express": "Express.js",
+  "fastapi": "FastAPI",
+  "django": "Django",
+  "flask": "Flask",
+  "spring boot": "Spring Boot",
+  "spring": "Spring Boot",
+  "graphql": "GraphQL",
+  "firebase": "Firebase",
+  "redis": "Redis",
+  "postgresql": "PostgreSQL",
+  "postgressql": "PostgreSQL",
+  "postgres": "PostgreSQL",
+  "mysql": "MySQL",
+  "mongodb": "MongoDB",
+  "supabase": "Supabase",
+
+  // API Concepts
   "rest apis": "API Development",
-  "team projects": "Collaboration",
-  "open source contributions": "Code Reviews",
-  "debugging": "Troubleshooting"
+  "rest api": "API Development",
+  "restful apis": "API Development",
+  "restful api": "API Development",
+  "api development": "API Development",
+  "apis": "API Development",
+
+  // Devops & Tools
+  "git": "Git",
+  "github": "Git",
+  "git and github": "Git",
+  "git/github": "Git",
+  "version control": "Git",
+  "vercel": "Vercel",
+  "docker": "Docker",
+  "aws": "AWS",
+  "amazon web services": "AWS",
+  "azure": "Azure",
+  "gcp": "GCP",
+  "google cloud platform": "GCP",
+  "ci/cd": "CI/CD",
+  "jira": "Jira",
+  "postman": "Postman",
+  "kubernetes": "Kubernetes",
+  "terraform": "Terraform",
+
+  // Security & Authentication
+  "authentication and authorization": "Authentication",
+  "authentication": "Authentication",
+  "authorization": "Authentication",
+  "auth": "Authentication",
+
+  // Methodology & Practices
+  "agile": "Agile",
+  "scrum": "Scrum",
+  "tdd": "TDD",
+  "unit testing": "Unit Testing",
+  "testing": "Unit Testing",
+  "debugging": "Debugging",
+  "troubleshooting": "Debugging",
+
+  // Platforms/Sites
+  "codechef": "CodeChef",
+  "hackerearth": "HackerEarth",
+  "leetcode": "LeetCode"
 };
 
 /**
@@ -45,7 +144,6 @@ const semanticMapping = {
  */
 export function normalize(keyword) {
   if (!keyword || typeof keyword !== 'string') return '';
-  // Remove content in parentheses, e.g., "(explicit mention)"
   return keyword.replace(/\s*\(.*?\)\s*/g, '').trim().toLowerCase();
 }
 
@@ -56,10 +154,7 @@ export function normalize(keyword) {
  * 3. Removes duplicates (first occurrence wins for display text)
  * 4. Filters out empty/whitespace-only entries
  * 
- * Why: Gemini sometimes returns ["React", "React.js", "ReactJS"] — all the same skill.
- * This collapses them into a single entry.
- * 
- * @param {Array} keywords - Raw keyword array from Gemini
+ * @param {Array} keywords - Raw keyword array
  * @returns {Array} - Deduplicated, normalized keyword array
  */
 export function processKeywords(keywords) {
@@ -71,7 +166,6 @@ export function processKeywords(keywords) {
     if (!keyword || typeof keyword !== 'string') return;
     
     let norm = normalize(keyword);
-    // Skip empty strings that result from normalization (e.g., keywords that were only parenthetical text)
     if (!norm) return;
 
     let displayValue = keyword.trim();
@@ -82,7 +176,7 @@ export function processKeywords(keywords) {
       norm = normalize(displayValue);
     }
     
-    // Only keep the first occurrence — prevents duplicates from inflating counts
+    // Only keep the first occurrence
     if (!uniqueMap.has(norm)) {
       uniqueMap.set(norm, displayValue);
     }
@@ -93,69 +187,32 @@ export function processKeywords(keywords) {
 
 /**
  * Filters out "missing" keywords that are actually present in the resume's detected skills.
+ * Uses skillsMatch for robust, consistent, and safe semantic check.
  * 
- * Uses THREE levels of matching to catch false positives:
- * 1. Exact normalized match (e.g., "react" === "react")
- * 2. Semantic mapping match (e.g., "git" → "version control" matches existing "Version Control")
- * 3. Substring containment (e.g., "React" is contained within existing "React.js",
- *    or existing "Node" is contained within missing "Node.js")
- * 
- * Production fix: Level 3 was added because Gemini frequently reports "React" as missing
- * when the resume has "React.js", or vice versa. Simple exact-match wasn't catching these.
- * 
- * @param {Array} missingKeywords - Keywords Gemini says are missing
+ * @param {Array} missingKeywords - Keywords JD says are missing
  * @param {Array<Array>} existingSkillsArrays - Arrays of detected/matched skills
  * @returns {Array} - Only truly missing keywords
  */
 export function filterMissingKeywords(missingKeywords, existingSkillsArrays) {
-  // Build a Set of all existing skill normalizations for O(1) lookup
-  const allExistingNorm = new Set();
-  
+  const allExistingSkills = [];
   existingSkillsArrays.forEach(arr => {
     if (Array.isArray(arr)) {
       arr.forEach(skill => {
-        let norm = normalize(skill);
-        if (semanticMapping[norm]) {
-          norm = normalize(semanticMapping[norm]);
-        }
-        if (norm) allExistingNorm.add(norm);
+        if (skill) allExistingSkills.push(skill);
       });
     }
   });
 
-  // Convert Set to Array once for substring checks (avoids repeated conversions)
-  const existingNormArray = Array.from(allExistingNorm);
-
   return missingKeywords.filter(keyword => {
-    let norm = normalize(keyword);
-    if (!norm) return false; // Empty keywords are not "missing", they're nothing
-    
-    if (semanticMapping[norm]) {
-      norm = normalize(semanticMapping[norm]);
-    }
-    
-    // Level 1: Exact match — this keyword is already detected
-    if (allExistingNorm.has(norm)) return false;
-    
-    // Level 2 & 3: Substring containment check
-    // If the missing keyword contains or is contained by any existing skill,
-    // it's almost certainly the same technology (e.g., "React" vs "React.js")
-    const isSubstringMatch = existingNormArray.some(existing =>
-      norm.includes(existing) || existing.includes(norm)
-    );
-    if (isSubstringMatch) return false;
-    
-    return true; // Truly missing
+    if (!keyword) return false;
+    const isPresent = allExistingSkills.some(existing => skillsMatch(existing, keyword));
+    return !isPresent;
   });
 }
 
 /**
  * Categorizes a flat list of skills into frontend, backend, languages, and tools
  * using regex pattern matching.
- * 
- * Skills that don't match any category fall into "tools" as a catch-all.
- * Each skill is processed only once (tracked via normalized Set) to prevent
- * the same skill appearing in multiple categories.
  * 
  * @param {Array} allSkills - Flat array of processed skill strings
  * @returns {Object} - { languages, frontend, backend, tools }
@@ -170,7 +227,7 @@ export function categorizeSkills(allSkills) {
 
   const rules = {
     languages: [
-      /\bjavascript\b/i, /\bpython\b/i, /\bjava\b/i, /\bc\b/i, /\bc\+\+\b/i, /\bc#\b/i, /\btypescript\b/i, /\bgo\b/i, /\brust\b/i
+      /\bjavascript\b/i, /\bpython\b/i, /\bjava\b/i, /\bc\b/i, /\bc\+\+(?!\w)/i, /\bc#(?!\w)/i, /\btypescript\b/i, /\bgo\b/i, /\brust\b/i
     ],
     frontend: [
       /\breact\b/i, /\breact\.js\b/i, /\bhtml\b/i, /\bcss\b/i,
@@ -190,8 +247,6 @@ export function categorizeSkills(allSkills) {
     ]
   };
 
-  // Track processed skills by normalized name to prevent double-counting.
-  // Without this, "React" and "react" would both appear.
   const processed = new Set();
 
   allSkills.forEach(skill => {
@@ -210,7 +265,7 @@ export function categorizeSkills(allSkills) {
     } else if (rules.tools.some(r => r.test(skill))) {
       categories.tools.push(skill);
     } else {
-      categories.tools.push(skill); // Default fallback — uncategorized skills go to "tools"
+      categories.tools.push(skill);
     }
   });
 
@@ -219,10 +274,6 @@ export function categorizeSkills(allSkills) {
 
 /**
  * Groups related keywords into a single canonical representation.
- * 
- * For example, if missing keywords include both "AWS" and "Azure",
- * they get merged into "Cloud Platforms (AWS/Azure/GCP)" — one actionable item
- * instead of three separate entries.
  * 
  * @param {Array} keywords - Raw keyword array
  * @returns {Array} - Grouped and deduplicated keywords
@@ -236,7 +287,7 @@ export function groupKeywords(keywords) {
       replacement: "Cloud Platforms (AWS/Azure/GCP)"
     },
     {
-      regex: /\bagile( development( practices)?)?\b/i,
+      regex: /\bagile(development( practices)?)?\b/i,
       replacement: "Agile Development Practices"
     },
     {
@@ -269,12 +320,7 @@ export function groupKeywords(keywords) {
 }
 
 /**
- * Prioritizes missing keywords into High, Medium, and Low buckets
- * for the UI and PDF report.
- * 
- * - High: Industry-standard tools that ATS systems heavily weight (Docker, CI/CD, cloud, testing)
- * - Medium: Everything else — specific frameworks, libraries, domain skills
- * - Low: Soft skills that are nice-to-have but rarely cause ATS rejection
+ * Prioritizes missing keywords into High, Medium, and Low buckets.
  * 
  * @param {Array} keywords - Processed missing keyword array
  * @returns {Object} - { high: [], medium: [], low: [] }
@@ -300,4 +346,215 @@ export function prioritizeKeywords(keywords) {
   });
 
   return result;
+}
+
+/**
+ * Scans resume text for predefined skills using rules matching categorizeSkills
+ * and returns a flat array of detected skills.
+ * 
+ * @param {string} text - The resume text
+ * @returns {Array<string>} - Array of matching skill names
+ */
+export function extractSkillsFromText(text) {
+  if (!text || typeof text !== 'string') return [];
+  
+  const skillsMap = [
+    // Languages
+    { name: "JavaScript", regex: /\bjavascript\b/i },
+    { name: "TypeScript", regex: /\btypescript\b/i },
+    { name: "Python", regex: /\bpython\b/i },
+    { name: "Java", regex: /\bjava\b/i },
+    { name: "C++", regex: /\bc\+\+(?!\w)/i },
+    { name: "C#", regex: /\bc#(?!\w)/i },
+    { name: "Go", regex: /\b(golang|go\s+programming|go\s+language)\b/i },
+    { name: "C", regex: /\b(c\s+programming|c\s+language|clang)\b/i },
+    { name: "Rust", regex: /\brust\b/i },
+    { name: "Ruby", regex: /\bruby\b/i },
+    { name: "PHP", regex: /\bphp\b/i },
+    { name: "Swift", regex: /\bswift\b/i },
+    { name: "Kotlin", regex: /\bkotlin\b/i },
+    { name: "SQL", regex: /\bsql\b/i },
+    { name: "HTML", regex: /\bhtml5?\b/i },
+    { name: "CSS", regex: /\bcss3?\b/i },
+
+    // Frontend
+    { name: "React", regex: /\breact(\.js)?\b/i },
+    { name: "Angular", regex: /\bangular(\.js)?\b/i },
+    { name: "Vue.js", regex: /\bvue(\.js)?\b/i },
+    { name: "Next.js", regex: /\bnext(\.js)?\b/i },
+    { name: "Tailwind CSS", regex: /\btailwind(\s*css)?\b/i },
+    { name: "Bootstrap", regex: /\bbootstrap\b/i },
+    { name: "Vite", regex: /\bvite\b/i },
+    { name: "Redux", regex: /\bredux\b/i },
+    { name: "React Router", regex: /\breact\s*router\b/i },
+    { name: "Recharts", regex: /\brecharts\b/i },
+    { name: "Svelte", regex: /\bsvelte\b/i },
+    { name: "jQuery", regex: /\bjquery\b/i },
+
+    // Backend
+    { name: "Node", regex: /\bnode(\.js)?\b/i },
+    { name: "Express.js", regex: /\bexpress(\.js)?\b/i },
+    { name: "FastAPI", regex: /\bfastapi\b/i },
+    { name: "PostgreSQL", regex: /\bpostgres(ql)?\b/i },
+    { name: "MySQL", regex: /\bmysql\b/i },
+    { name: "MongoDB", regex: /\bmongodb\b/i },
+    { name: "Supabase", regex: /\bsupabase\b/i },
+    { name: "REST APIs", regex: /\brest\s*apis?\b/i },
+    { name: "API Development", regex: /\bapi\s*development\b/i },
+    { name: "Object-Oriented Programming", regex: /\bobject[- ]oriented\s*programming\b/i },
+    { name: "Authentication", regex: /\bauthentication( & authorization)?\b/i },
+    { name: "Django", regex: /\bdjango\b/i },
+    { name: "Flask", regex: /\bflask\b/i },
+    { name: "Spring Boot", regex: /\bspring(\s*boot)?\b/i },
+    { name: "GraphQL", regex: /\bgraphql\b/i },
+    { name: "Firebase", regex: /\bfirebase\b/i },
+    { name: "Redis", regex: /\bredis\b/i },
+
+    // Tools & Databases & Cloud
+    { name: "Git", regex: /\bgit\b/i },
+    { name: "GitHub", regex: /\bgithub\b/i },
+    { name: "Version Control", regex: /\bversion\s*control\b/i },
+    { name: "Vercel", regex: /\bvercel\b/i },
+    { name: "Docker", regex: /\bdocker\b/i },
+    { name: "AWS", regex: /\baws\b/i },
+    { name: "Azure", regex: /\bazure\b/i },
+    { name: "GCP", regex: /\bgcp\b/i },
+    { name: "CI/CD", regex: /\bci\/cd\b/i },
+    { name: "Jira", regex: /\bjira\b/i },
+    { name: "Postman", regex: /\bpostman\b/i },
+    { name: "Kubernetes", regex: /\bkubernetes\b/i },
+    { name: "Terraform", regex: /\bterraform\b/i },
+
+    // Concepts & Keywords
+    { name: "Agile", regex: /\bagile\b/i },
+    { name: "Scrum", regex: /\bscrum\b/i },
+    { name: "TDD", regex: /\btdd\b/i },
+    { name: "Unit Testing", regex: /\bunit\s*testing\b/i },
+    { name: "Microservices", regex: /\bmicroservices\b/i },
+    { name: "System Design", regex: /\bsystem\s*design\b/i },
+    { name: "Cloud Computing", regex: /\bcloud\s*computing\b/i },
+  ];
+
+  const detected = [];
+  skillsMap.forEach(skill => {
+    if (skill.regex.test(text)) {
+      detected.push(skill.name);
+    }
+  });
+
+  const uniqueSkills = Array.from(new Set(detected));
+  uniqueSkills.sort((a, b) => a.localeCompare(b));
+
+  return uniqueSkills;
+}
+
+/**
+ * Extracts candidate name from resume text.
+ */
+export function extractCandidateName(resumeText) {
+  if (!resumeText) return "Applicant";
+  const lines = resumeText.split('\n').map(l => l.trim()).filter(Boolean);
+  if (lines.length > 0) {
+    const firstLine = lines[0];
+    if (firstLine.length > 1 && firstLine.length < 50 && !/\b(resume|cv|curriculum\s*vitae)\b/i.test(firstLine)) {
+      return firstLine;
+    }
+  }
+  return "Applicant";
+}
+
+/**
+ * Extracts job role from job description or resume.
+ */
+export function extractJobRole(jobDescription, resumeText) {
+  if (jobDescription) {
+    const lines = jobDescription.split('\n').map(l => l.trim()).filter(Boolean);
+    if (lines.length > 0) {
+      for (const line of lines) {
+        if (line.length > 3 && line.length < 60 && !/\b(job\s*description|job\s*posting|requirements)\b/i.test(line)) {
+          return line;
+        }
+      }
+    }
+  }
+  const lines = resumeText.split('\n').map(l => l.trim()).filter(Boolean);
+  for (let i = 1; i < Math.min(5, lines.length); i++) {
+    const line = lines[i];
+    if (/\b(developer|engineer|analyst|manager|designer|consultant|specialist|student|graduate)\b/i.test(line) && line.length < 50) {
+      return line;
+    }
+  }
+  return "Applicant";
+}
+
+/**
+ * Splits a Job Description text into Required and Preferred qualifications/sections.
+ */
+export function parseJobDescription(jobDescription) {
+  if (!jobDescription) {
+    return { requiredText: "", preferredText: "" };
+  }
+
+  const preferredHeadings = [
+    /\b(preferred\s+(qualifications|skills|experience|requirements|criteria|attributes)|nice\s*to\s*haves?|bonus\s+(skills|points|qualifications)|desired\s+(qualifications|skills|experience|requirements)|pluses|plus)\b/i
+  ];
+
+  let preferredStartIdx = -1;
+
+  for (const regex of preferredHeadings) {
+    const match = jobDescription.match(regex);
+    if (match && match.index !== undefined) {
+      if (preferredStartIdx === -1 || match.index < preferredStartIdx) {
+        preferredStartIdx = match.index;
+      }
+    }
+  }
+
+  if (preferredStartIdx !== -1) {
+    const requiredText = jobDescription.substring(0, preferredStartIdx).trim();
+    const preferredText = jobDescription.substring(preferredStartIdx).trim();
+    return { requiredText, preferredText };
+  }
+
+  return { requiredText: jobDescription, preferredText: "" };
+}
+
+/**
+ * Determines if two skill strings match semantically or by substring containment.
+ * 
+ * @param {string} a - The first skill string
+ * @param {string} b - The second skill string
+ * @returns {boolean} - True if they match semantically, false otherwise
+ */
+export function skillsMatch(a, b) {
+  let normA = normalize(a);
+  let normB = normalize(b);
+
+  if (!normA || !normB) return false;
+
+  // Apply semantic mapping to clean/canonical form
+  if (semanticMapping[normA]) {
+    normA = normalize(semanticMapping[normA]);
+  }
+  if (semanticMapping[normB]) {
+    normB = normalize(semanticMapping[normB]);
+  }
+
+  // Exact Match
+  if (normA === normB) return true;
+
+  // Safe substring/containment check using word boundary
+  // Only check if length of shorter string is >= 4 to avoid false matches (like "go", "c", "sql", etc.)
+  const lenA = normA.length;
+  const lenB = normB.length;
+  const shorter = lenA < lenB ? normA : normB;
+  const longer = lenA < lenB ? normB : normA;
+
+  if (shorter.length >= 4) {
+    const escaped = shorter.replace(/[-[\]{}()*+?.,\\^$|#]/g, '\\$&');
+    const regex = new RegExp('\\b' + escaped + '\\b', 'i');
+    if (regex.test(longer)) return true;
+  }
+
+  return false;
 }

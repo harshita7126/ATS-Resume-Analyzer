@@ -22,8 +22,8 @@
  */
 
 import { GoogleGenAI } from "@google/genai";
-import { processKeywords, filterMissingKeywords, categorizeSkills } from "../utils/keywordProcessor";
-import { clampBreakdown, calculateTotalScore, calculateResumeMatch } from "../utils/scoreCalculator";
+import { processKeywords, filterMissingKeywords, categorizeSkills, extractSkillsFromText, extractCandidateName, extractJobRole, parseJobDescription, skillsMatch } from "../utils/keywordProcessor";
+import { calculateTotalScore, calculateWeightedResumeMatch, calculateDeterministicBreakdown } from "../utils/scoreCalculator";
 
 /**
  * Initialize the Gemini client.
@@ -117,81 +117,20 @@ Do not include markdown.
 Do not include explanation text.
 Do not wrap the response in \`\`\`json.
 
-IMPORTANT:
-The extracted resume text may contain OCR or PDF parsing artifacts.
-
-Do NOT heavily penalize:
-- broken dates
-- spacing issues
-- OCR spelling artifacts
-- missing punctuation caused by extraction
-- formatting corruption introduced by PDF parsing
-
-Focus on:
-- skills
-- experience
-- projects
-- achievements
-- ATS keyword coverage
-- measurable impact
-
 Use this exact JSON structure:
 
 {
-  "candidateName": "",
-  "jobRole": "",
   "executiveSummary": "",
   "strengths": [],
   "weaknesses": [],
-  "missingKeywords": [],
-  "skills": {
-    "languages": [],
-    "frontend": [],
-    "backend": [],
-    "tools": []
-  },
-  "matchedSkills": [],
-  "missingSkills": [],
-  "scoreBreakdown": {
-    "keywords": 0,
-    "technicalSkills": 0,
-    "projects": 0,
-    "formatting": 0,
-    "education": 0
-  }
+  "recommendations": []
 }
 
-Candidate Context:
-
-Determine whether the resume belongs to:
-- Student
-- New Graduate
-- Internship Candidate
-- Experienced Professional
-
-Evaluate accordingly.
-
-For students:
-- Education matters
-- Projects matter
-- Coding profiles matter
-- Hackathons matter
-- Internships matter
-
-Do NOT compare student resumes to senior engineers.
-
-Scoring Rules:
-
-- executiveSummary: 1-3 sentences
-- strengths: max 5 concise points
-- weaknesses: max 5 actionable points
-- missingKeywords: max 10 keywords
-- skills: categorize correctly
-- matchedSkills: JD matching skills (empty array if no JD provided)
-- missingSkills: missing JD skills (empty array if no JD provided)
-- candidateName: Extracted candidate name or "Applicant" if not found
-- jobRole: Extracted job role from JD or Resume
-- scoreBreakdown: Provide a realistic evaluation based on actual resume content. Do not automatically award full marks. Break down out of exactly: keywords (40, based on percentage of required keywords matched), technicalSkills (20, based on number/relevance of skills, partial allowed), projects (20, based on number, quality, tech used, quantified impact), formatting (10, check organization, readability, ATS-friendly structure), education (10, check degree info, CGPA, certifications, academic achievements).
+Rules:
+- executiveSummary: 1-3 sentences summary of candidate's profile
+- strengths: max 5 concise strengths
+- weaknesses: max 5 actionable points for improvement
+- recommendations: max 5 actionable career recommendations
 
 Resume Text:
 
@@ -236,63 +175,98 @@ ${resumeText}
     // Parse the JSON response with fallback extraction for malformed outputs
     const analysisData = extractJSON(resultText);
 
-    // ──────────────────────────────────────────────────────────────────
-    // SKILL PROCESSING
-    // Normalize, deduplicate, and re-categorize all detected skills.
-    // This catches Gemini's tendency to list "React" and "React.js" separately.
-    // ──────────────────────────────────────────────────────────────────
-    const rawLanguages = analysisData.skills?.languages || [];
-    const rawFrontend = analysisData.skills?.frontend || [];
-    const rawBackend = analysisData.skills?.backend || [];
-    const rawTools = analysisData.skills?.tools || [];
-    
-    const allDetectedSkills = [...rawLanguages, ...rawFrontend, ...rawBackend, ...rawTools];
-    const processedSkills = processKeywords(allDetectedSkills);
-    const categorized = categorizeSkills(processedSkills);
+    // Deterministic Candidate name and Job role extraction
+    const candidateName = extractCandidateName(resumeText);
+    const jobRole = extractJobRole(jobDescription, resumeText);
 
+    // ──────────────────────────────────────────────────────────────────
+    // DETERMINISTIC SKILL & KEYWORD PROCESSING
+    // ──────────────────────────────────────────────────────────────────
+    const resumeSkills = extractSkillsFromText(resumeText);
+    const { requiredText, preferredText } = parseJobDescription(jobDescription);
+    const requiredJdSkills = requiredText ? extractSkillsFromText(requiredText) : [];
+    const preferredJdSkills = preferredText ? extractSkillsFromText(preferredText) : [];
+    
+    // Normalize and process keywords
+    const processedResumeSkills = processKeywords(resumeSkills);
+    const processedRequiredJdSkills = processKeywords(requiredJdSkills);
+    const processedPreferredJdSkills = processKeywords(preferredJdSkills).filter(
+      skill => !processedRequiredJdSkills.some(reqSkill => skillsMatch(reqSkill, skill))
+    );
+
+    // matchedRequired & matchedPreferred using semantic skillsMatch
+    const matchedRequired = processedRequiredJdSkills.filter(skill =>
+      processedResumeSkills.some(resumeSkill => skillsMatch(resumeSkill, skill))
+    );
+    const matchedPreferred = processedPreferredJdSkills.filter(skill =>
+      processedResumeSkills.some(resumeSkill => skillsMatch(resumeSkill, skill))
+    );
+
+    // Combined matchedSkills for frontend compatibility
+    const matchedSkills = [...matchedRequired, ...matchedPreferred];
+    
+    // missingSkills is only missing REQUIRED skills!
+    // Preferred skills are not treated as missing mandatory requirements!
+    const missingSkills = processedRequiredJdSkills.filter(skill =>
+      !processedResumeSkills.some(resumeSkill => skillsMatch(resumeSkill, skill))
+    );
+
+    // Categorize resume skills for frontend compatibility
+    const categorized = categorizeSkills(processedResumeSkills);
     const languagesSkills = categorized.languages;
     const frontendSkills = categorized.frontend;
     const backendSkills = categorized.backend;
     const toolsSkills = categorized.tools;
-    
-    const matchedSkills = processKeywords(analysisData.matchedSkills || []);
-    
-    // ──────────────────────────────────────────────────────────────────
-    // MISSING KEYWORD FILTERING
-    // Remove "missing" keywords that are actually present in the resume.
-    // Uses exact match + semantic mapping + substring containment.
-    // ──────────────────────────────────────────────────────────────────
-    let missingKeywords = processKeywords(analysisData.missingKeywords || []);
-    missingKeywords = filterMissingKeywords(missingKeywords, [
+
+    // Filter missing lists using existing filters for additional safety
+    const filteredMissingKeywords = filterMissingKeywords(missingSkills, [
       languagesSkills, frontendSkills, backendSkills, toolsSkills, matchedSkills
     ]);
-
-    let missingSkills = processKeywords(analysisData.missingSkills || []);
-    missingSkills = filterMissingKeywords(missingSkills, [
+    const filteredMissingSkills = filterMissingKeywords(missingSkills, [
       languagesSkills, frontendSkills, backendSkills, toolsSkills, matchedSkills
     ]);
 
     // ──────────────────────────────────────────────────────────────────
     // DETERMINISTIC SCORE CALCULATION
-    // Clamp Gemini's sub-scores to valid ranges, then sum in code.
-    // This replaces Gemini's unreliable top-level "score" field.
-    // The code now OWNS the final number — no AI randomness involved.
+    // Calculated entirely in code using deterministic rules — 100% stable.
     // ──────────────────────────────────────────────────────────────────
-    const clampedBreakdown = clampBreakdown(analysisData.scoreBreakdown);
-    const calculatedTotalScore = calculateTotalScore(clampedBreakdown);
+    const scoreBreakdown = calculateDeterministicBreakdown({
+      resumeText,
+      hasJd: !!jobDescription,
+      matchedRequiredCount: matchedRequired.length,
+      totalRequiredCount: processedRequiredJdSkills.length,
+      matchedPreferredCount: matchedPreferred.length,
+      totalPreferredCount: processedPreferredJdSkills.length,
+      detectedSkillsCount: processedResumeSkills.length
+    });
+    const calculatedTotalScore = calculateTotalScore(scoreBreakdown);
 
-    // Calculate Job Match % from actual skill counts (not Gemini's estimate).
+    // Calculate Job Match % from actual skill counts.
     // Only meaningful when a JD was provided and skills were found.
-    const allMissingForMatch = [...missingKeywords, ...missingSkills];
     const calculatedResumeMatch = jobDescription
-      ? calculateResumeMatch(matchedSkills, allMissingForMatch)
+      ? calculateWeightedResumeMatch(
+          matchedRequired,
+          processedRequiredJdSkills.length,
+          matchedPreferred,
+          processedPreferredJdSkills.length
+        )
       : 0;
 
+    // Add debug logging
+    console.log("--- ATS SCANNER DEBUG ---");
+    console.log("Detected Resume Skills:", processedResumeSkills);
+    console.log("Required JD Skills:", processedRequiredJdSkills);
+    console.log("Preferred JD Skills:", processedPreferredJdSkills);
+    console.log("Matched Required Skills:", matchedRequired);
+    console.log("Matched Preferred Skills:", matchedPreferred);
+    console.log("Missing Required Skills:", filteredMissingSkills);
+    console.log("-------------------------");
+
     return {
-      candidateName: analysisData.candidateName || "Applicant",
-      jobRole: analysisData.jobRole || "Applicant",
+      candidateName,
+      jobRole,
       
-      // CODE-CALCULATED SCORE — not Gemini's "score" field
+      // CODE-CALCULATED SCORE — not Gemini's
       score: calculatedTotalScore,
 
       executiveSummary:
@@ -307,7 +281,11 @@ ${resumeText}
         ? analysisData.weaknesses
         : [],
 
-      missingKeywords,
+      recommendations: Array.isArray(analysisData.recommendations)
+        ? analysisData.recommendations
+        : [],
+
+      missingKeywords: filteredMissingKeywords,
 
       skills: {
         languages: languagesSkills,
@@ -317,13 +295,13 @@ ${resumeText}
       },
 
       matchedSkills,
-      missingSkills,
+      missingSkills: filteredMissingSkills,
 
-      // CODE-CALCULATED JOB MATCH — not Gemini's "resumeMatch" field
+      // CODE-CALCULATED JOB MATCH — not Gemini's
       resumeMatch: calculatedResumeMatch,
         
-      // Clamped breakdown — safe to display in UI and PDF
-      scoreBreakdown: clampedBreakdown,
+      // Deterministic breakdown
+      scoreBreakdown,
     };
   } catch (error) {
     console.error(

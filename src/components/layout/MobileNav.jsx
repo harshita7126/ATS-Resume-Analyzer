@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { NavLink } from 'react-router-dom';
-import { Home, Upload, FileText, Info, Menu, X, Sun, Moon } from 'lucide-react';
+import { Home, Upload, FileText, Info, Menu, X, Sun } from 'lucide-react';
 import { cn } from '../../utils/cn';
 
 const navigation = [
@@ -10,7 +10,7 @@ const navigation = [
   { name: 'About', href: '/about', icon: Info },
 ];
 
-export default function MobileNav({ theme, toggleTheme }) {
+export default function MobileNav({ toggleTheme }) {
   const [isOpen, setIsOpen] = useState(false);
 
   // Lock body scroll when drawer is open
@@ -53,13 +53,9 @@ export default function MobileNav({ theme, toggleTheme }) {
         <button
           onClick={toggleTheme}
           className="flex items-center justify-center h-10 w-10 rounded-lg text-text-muted hover:text-text-main hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus:outline-none cursor-pointer"
-          aria-label="Toggle dark mode"
+          aria-label="Toggle theme"
         >
-          {theme === 'dark' ? (
-            <Sun className="h-5 w-5 text-amber-500 animate-[spin_8s_linear_infinite]" />
-          ) : (
-            <Moon className="h-5 w-5 text-slate-500" />
-          )}
+          <Sun className="h-5 w-5 text-amber-500 animate-[spin_8s_linear_infinite]" />
         </button>
       </div>
 
