@@ -1,7 +1,7 @@
 # ATS Resume Analyzer
 
-![React](https://img.shields.io/badge/React-18-blue)
-![Vite](https://img.shields.io/badge/Vite-5-purple)
+![React](https://img.shields.io/badge/React-19-blue)
+![Vite](https://img.shields.io/badge/Vite-8-purple)
 ![Gemini AI](https://img.shields.io/badge/Gemini--AI-orange)
 ![Deployed Vercel](https://img.shields.io/badge/Deployed-Vercel-black)
 
@@ -70,7 +70,7 @@ An intelligent Applicant Tracking System (ATS) Resume Analyzer that evaluates re
 2. **Text Processing:** The browser parses raw strings and isolates core technical phrases.
 3. **Keyword Matching:** The application evaluates candidate technologies against job requirements.
 4. **Local Metrics Compiling:** Analytical sub-scores for technical skills, experience formats, and educational weights are computed locally.
-5. **Context Evaluation:** The Gemini API analyzes content tone and layout structure to add descriptive, non-duplicate resume enhancement notes.
+5. **AI Evaluation:** Gemini AI generates resume feedback, strengths, weaknesses, and improvement suggestions.
 6. **Data Presentation:** The frontend renders charts onto the screen and offers an immediate local download trigger for a compiled PDF report.
 
 ---
@@ -155,7 +155,7 @@ Resumes are evaluated transparently across five balanced data vectors:
 ## 🔮 Future Roadmap
 * **Multi-resume comparative tracking interfaces:** Side-by-side analysis comparison.
 * **Parallel job description batch evaluations:** Match a resume against multiple jobs.
-* **Historical candidate profile scoring history lines:** Track score progression.
+* **Historical score tracking and resume progress analytics:** Track score progression over time.
 * **Enhanced local semantic analysis parsing:** Improved local keyword dictionary matching.
 
 ---
