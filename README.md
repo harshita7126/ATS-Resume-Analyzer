@@ -1,35 +1,35 @@
 # ATS Resume Analyzer
 
-![React](https://img.shields.io/badge/React-19-blue)
-![Vite](https://img.shields.io/badge/Vite-7-purple)
-![Gemini-AI-orange](https://img.shields.io/badge/Gemini-AI-orange)
-![Vercel](https://img.shields.io/badge/Deployed-Vercel-black)
+![React](https://img.shields.io/badge/React-18-blue)
+![Vite](https://img.shields.io/badge/Vite-5-purple)
+![Gemini AI](https://img.shields.io/badge/Gemini--AI-orange)
+![Deployed Vercel](https://img.shields.io/badge/Deployed-Vercel-black)
 
-An intelligent Applicant Tracking System (ATS) Resume Analyzer that evaluates resumes against job descriptions, identifies missing keywords, calculates ATS scores, and generates professional PDF reports.
+An intelligent Applicant Tracking System (ATS) Resume Analyzer that evaluates resumes against job descriptions, identifies missing keywords, calculates comprehensive ATS compatibility scores, and generates downloadable professional PDF reports.
 
 ## 🚀 Live Links
-* **Live Application:** https://ats-resume-analyzer-kohl.vercel.app
-* **GitHub Repository:** https://github.com/harshita7126/ATS-Resume-Analyzer
+* **Live Application:** [https://ats-resume-analyzer-kohl.vercel.app](https://ats-resume-analyzer-kohl.vercel.app)
+* **GitHub Repository:** [https://github.com/harshita7126/ATS-Resume-Analyzer](https://github.com/harshita7126/ATS-Resume-Analyzer)
+
+---
 
 ## 🎯 Try It Yourself
-1. **Upload** a PDF resume.
-2. **Paste** a job description.
-3. **Analyze** the resume to get real-time feedback.
-4. **Download** the generated ATS report as a PDF.
+1. **Upload** your PDF resume.
+2. **Paste** a target job description (optional).
+3. **Analyze** to review immediate skill breakdowns and metrics.
+4. **Download** your tailored offline PDF ATS report.
 
 ---
 
 ## ✨ Features
-- PDF Resume Upload & Parsing
-- ATS Score Calculation
-- Job Description Matching
-- Missing Keyword Detection
-- Skill Categorization
-- Resume Strength Analysis
-- Personalized Improvement Suggestions
-- PDF Report Generation
-- Mobile Responsive Design
-- Dark & Light Theme Support
+* **PDF Resume Upload & Parsing:** Extract raw data seamlessly from text-based PDF resumes.
+* **Deterministic ATS Scoring Engine:** Processes metrics via a localized mathematical calculation layer (`scoreCalculator.js`) to guarantee consistent, identical score outputs across page refreshes.
+* **Student & Graduate Calibration:** Features evaluation adjustments that reward structural academic milestones—such as a high CGPA, B.Tech coursework, hackathons, and algorithmic profiles (CodeChef, HackerRank)—ensuring student resumes are fairly assessed.
+* **Robust JSON Handling:** Uses fallback regular expressions to safely isolate and parse JSON payloads from model outputs.
+* **Missing Keyword Detection:** Identifies critical skill gaps between your resume text and target job descriptions.
+* **Resume Strengths & Improvement Suggestions:** Generates actionable, personalized text recommendations.
+* **PDF Report Generation:** Dynamically builds a stylized offline summary report document.
+* **Responsive Layout:** Optimized for desktop and mobile displays with full Dark and Light theme support.
 
 ---
 
@@ -51,30 +51,27 @@ An intelligent Applicant Tracking System (ATS) Resume Analyzer that evaluates re
 
 ## 💻 Tech Stack
 
-### Frontend & Core Utilities
-* **React.js** & **Vite** (Build Tool)
+### Frontend & Utilities
+* **React.js** & **Vite**
 * **JavaScript (ES6+)**
-* **Tailwind CSS** (v4 Styling Interface)
-* **React Router** & **Lucide React** (Icons)
-* **Recharts** (Visual Analytics Layouts)
+* **Tailwind CSS** (v4 interface styling)
+* **React Router DOM** & **Lucide React** (Icons)
+* **Recharts** (Visual analytics graphs)
 
-### Document Processing & AI
-* **PDF.js** (Resume Extraction)
-* **jsPDF**, **jsPDF AutoTable**, & **html2canvas** (Report Generators)
-* **Google Gemini API** (`@google/genai` Engine Interaction)
-
-### Deployment
-* **Vercel**
+### Document Processing & AI Integration
+* **PDF.js** (Resume text extraction)
+* **jsPDF**, **jsPDF AutoTable**, & **html2canvas** (Report generation)
+* **Google Gemini API** (`@google/genai` model interaction)
 
 ---
 
 ## ⚙️ How It Works
-1. **Document Upload:** The user uploads a PDF resume and optionally pastes a target Job Description.
-2. **Text Parsing:** The browser extracts raw text and identifies individual technical elements.
-3. **Keyword Alignment:** The processor matches candidate technologies against job requirements.
-4. **Local Metrics Calculation:** Sub-scores for Keywords, Projects, Layout Formatting, and Academic Achievements are dynamically calculated.
-5. **AI Evaluation:** Gemini AI evaluates the text to provide personalized, non-duplicate career suggestions and feedback.
-6. **Export:** Results are rendered on the UI dashboard and can be compiled into an offline PDF report.
+1. **Document Upload:** The user loads a PDF resume file and optionally inputs text from a job description.
+2. **Text Processing:** The browser parses raw strings and isolates core technical phrases.
+3. **Keyword Matching:** The application evaluates candidate technologies against job requirements.
+4. **Local Metrics Compiling:** Analytical sub-scores for technical skills, experience formats, and educational weights are computed locally.
+5. **Context Evaluation:** The Gemini API analyzes content tone and layout structure to add descriptive, non-duplicate resume enhancement notes.
+6. **Data Presentation:** The frontend renders charts onto the screen and offers an immediate local download trigger for a compiled PDF report.
 
 ---
 
@@ -104,13 +101,13 @@ npm run dev
 
 ### 5. Production Compilations
 ```bash
-# Run strict syntax and variable lint checks
+# Run syntax and code validation checks
 npm run lint
 
-# Compile optimized bundle configurations
+# Compile optimized build files
 npm run build
 
-# Preview local production distributions
+# Preview local production distribution builds
 npm run preview
 ```
 
@@ -145,22 +142,21 @@ ATS-Resume-Analyzer
 ---
 
 ## 📊 ATS Evaluation Metrics
-The application evaluates resumes objectively based on five primary data weights:
+Resumes are evaluated transparently across five balanced data vectors:
 
-* **Keywords Match:** Checks for keyword density and relevance.
-* **Technical Skills Alignment:** Extracts and compares skills against target requirements.
-* **Projects & Experience Relevance:** Evaluates achievements, projects, and coursework.
-* **Resume Structure & Formatting Rules:** Validates contact information links and layout structures.
-* **Education & Professional Certifications:** Tracks degrees, certifications, and academic history.
+* **Keywords Match:** Relative requirement density scaling.
+* **Technical Skills Alignment:** Extraction validation against targets.
+* **Projects & Experience Relevance:** Factoring in custom academic adjustments.
+* **Resume Structure & Formatting Rules:** Layout integrity and active link validation.
+* **Education & Professional Certifications:** Weight tracking for credentials.
 
 ---
 
 ## 🔮 Future Roadmap
-* **Multi-resume comparison:** Analyze and rank multiple resumes side-by-side.
-* **Multiple job descriptions:** Compare a single resume against different job requirements.
-* **History tracking:** Track resume scoring trends over multiple uploads.
-* **Advanced contextual parsing:** Extract skills and experience using enhanced natural language parsing.
-* **Cloud profile integration:** Save, load, and manage candidate profiles securely.
+* **Multi-resume comparative tracking interfaces:** Side-by-side analysis comparison.
+* **Parallel job description batch evaluations:** Match a resume against multiple jobs.
+* **Historical candidate profile scoring history lines:** Track score progression.
+* **Enhanced local semantic analysis parsing:** Improved local keyword dictionary matching.
 
 ---
 

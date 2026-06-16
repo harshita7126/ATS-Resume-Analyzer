@@ -1,19 +1,13 @@
 /**
  * keywordProcessor.js
- * 
- * KEYWORD NORMALIZATION, DEDUPLICATION, AND CATEGORIZATION
- * 
- * This module ensures that:
+ * * KEYWORD NORMALIZATION, DEDUPLICATION, AND CATEGORIZATION
+ * * This module ensures that:
  * 1. All keywords are normalized to lowercase for consistent comparison.
  * 2. Duplicates are removed (keeping the first occurrence's display text).
  * 3. Semantic equivalents are merged (e.g., "git" and "github" both → "Git").
  * 4. "Missing" keywords are truly missing — not just variants of skills already found.
  */
 
-/**
- * Maps common keyword variants to a canonical representation.
- * This prevents duplicates and handles semantic matching.
- */
 const semanticMapping = {
   // Programming Languages
   "javascript": "JavaScript",
@@ -81,8 +75,8 @@ const semanticMapping = {
   "postgresql": "PostgreSQL",
   "postgressql": "PostgreSQL",
   "postgres": "PostgreSQL",
-  "mysql": "MySQL",
   "mongodb": "MongoDB",
+  "mongod8": "MongoDB",
   "supabase": "Supabase",
 
   // API Concepts
@@ -96,6 +90,8 @@ const semanticMapping = {
   // Devops & Tools
   "git": "Git",
   "github": "Git",
+  "gib": "Git",
+  "githob": "Git",
   "git and github": "Git",
   "git/github": "Git",
   "version control": "Git",
@@ -125,22 +121,26 @@ const semanticMapping = {
   "unit testing": "Unit Testing",
   "testing": "Unit Testing",
   "debugging": "Debugging",
-  "troubleshooting": "Debugging",
 
   // Platforms/Sites
   "codechef": "CodeChef",
-  "hackerearth": "HackerEarth",
-  "leetcode": "LeetCode"
+  "hackerrank": "HackerRank",
+  "leetcode": "LeetCode",
+
+  // Data Structures and Algorithms
+  "data structures and algorithms": "Data Structures and Algorithms",
+  "data structures & algorithms": "Data Structures and Algorithms",
+  "data structures": "Data Structures and Algorithms",
+  "dsa": "Data Structures and Algorithms",
+
+  // Responsive Web Design
+  "responsive web design": "Responsive Web Design",
+  "responsive design": "Responsive Web Design",
+  "rwd": "Responsive Web Design"
 };
 
 /**
  * Normalizes a keyword for comparison.
- * - Lowercases and trims whitespace
- * - Strips parenthetical annotations (e.g., "React (explicit mention)" → "react")
- * - Returns empty string for non-string/falsy inputs
- * 
- * @param {string} keyword - The raw keyword
- * @returns {string} - Normalized keyword for comparison
  */
 export function normalize(keyword) {
   if (!keyword || typeof keyword !== 'string') return '';
@@ -148,14 +148,7 @@ export function normalize(keyword) {
 }
 
 /**
- * Processes an array of keywords:
- * 1. Normalizes each keyword
- * 2. Maps to semantic equivalents where applicable
- * 3. Removes duplicates (first occurrence wins for display text)
- * 4. Filters out empty/whitespace-only entries
- * 
- * @param {Array} keywords - Raw keyword array
- * @returns {Array} - Deduplicated, normalized keyword array
+ * Processes an array of keywords.
  */
 export function processKeywords(keywords) {
   if (!Array.isArray(keywords)) return [];
@@ -186,12 +179,7 @@ export function processKeywords(keywords) {
 }
 
 /**
- * Filters out "missing" keywords that are actually present in the resume's detected skills.
- * Uses skillsMatch for robust, consistent, and safe semantic check.
- * 
- * @param {Array} missingKeywords - Keywords JD says are missing
- * @param {Array<Array>} existingSkillsArrays - Arrays of detected/matched skills
- * @returns {Array} - Only truly missing keywords
+ * Filters out missing keywords that are already detected.
  */
 export function filterMissingKeywords(missingKeywords, existingSkillsArrays) {
   const allExistingSkills = [];
@@ -205,17 +193,12 @@ export function filterMissingKeywords(missingKeywords, existingSkillsArrays) {
 
   return missingKeywords.filter(keyword => {
     if (!keyword) return false;
-    const isPresent = allExistingSkills.some(existing => skillsMatch(existing, keyword));
-    return !isPresent;
+    return !allExistingSkills.some(existing => skillsMatch(existing, keyword));
   });
 }
 
 /**
- * Categorizes a flat list of skills into frontend, backend, languages, and tools
- * using regex pattern matching.
- * 
- * @param {Array} allSkills - Flat array of processed skill strings
- * @returns {Object} - { languages, frontend, backend, tools }
+ * Categorizes skills into distinct groups.
  */
 export function categorizeSkills(allSkills) {
   const categories = {
@@ -232,7 +215,7 @@ export function categorizeSkills(allSkills) {
     frontend: [
       /\breact\b/i, /\breact\.js\b/i, /\bhtml\b/i, /\bcss\b/i,
       /\btailwind\s*css\b/i, /\btailwind\b/i, /\bbootstrap\b/i, /\bvite\b/i, 
-      /\breact\s*router\b/i, /\brecharts\b/i
+      /\breact\s*router\b/i, /\brecharts\b/i, /\b(responsive(\s*web)?\s*design|rwd)\b/i
     ],
     backend: [
       /\bnode\.js\b/i, /\bnode\b/i, /\bexpress\.js\b/i, /\bexpress\b/i, /\bfastapi\b/i, 
@@ -262,8 +245,6 @@ export function categorizeSkills(allSkills) {
       categories.frontend.push(skill);
     } else if (rules.backend.some(r => r.test(skill))) {
       categories.backend.push(skill);
-    } else if (rules.tools.some(r => r.test(skill))) {
-      categories.tools.push(skill);
     } else {
       categories.tools.push(skill);
     }
@@ -273,10 +254,105 @@ export function categorizeSkills(allSkills) {
 }
 
 /**
+ * Extracts individual unique tech skills out of content text string blocks.
+ */
+export function extractSkillsFromText(text) {
+  if (!text || typeof text !== 'string') return [];
+  const skillsList = Object.values(semanticMapping);
+  const detected = [];
+
+  skillsList.forEach(skillName => {
+    const escaped = skillName.replace(/[-[\]{}()*+?.,\\^$|#]/g, '\\$&');
+    const regex = new RegExp('\\b' + escaped + '\\b', 'i');
+    if (regex.test(text)) {
+      detected.push(skillName);
+    }
+  });
+
+  return Array.from(new Set(detected)).sort((a, b) => a.localeCompare(b));
+}
+
+/**
+ * Extracts candidate name from resume text.
+ */
+export function extractCandidateName(resumeText) {
+  if (!resumeText) return "Applicant";
+  const lines = resumeText.split('\n').map(l => l.trim()).filter(Boolean);
+  if (lines.length > 0) {
+    const firstLine = lines[0];
+    if (firstLine.length > 1 && firstLine.length < 50 && !/\b(resume|cv|curriculum)\b/i.test(firstLine)) {
+      return firstLine;
+    }
+  }
+  return "Applicant";
+}
+
+/**
+ * Extracts job role from job description context.
+ * FIXED: Removed unused parameter to satisfy ESLint constraints.
+ */
+export function extractJobRole(jobDescription) {
+  if (jobDescription) {
+    const lines = jobDescription.split('\n').map(l => l.trim()).filter(Boolean);
+    if (lines.length > 0 && lines[0].length < 60) return lines[0];
+  }
+  return "Software Developer";
+}
+
+/**
+ * Splits a Job Description text into Required and Preferred qualifications.
+ */
+export function parseJobDescription(jobDescription) {
+  if (!jobDescription) {
+    return { requiredText: "", preferredText: "" };
+  }
+
+  const preferredHeadings = [
+    /\b(preferred\s+(qualifications|skills|experience|requirements|criteria|attributes)|nice\s*to\s*haves?|bonus\s+(skills|points|qualifications)|desired\s+(qualifications|skills|experience|requirements)|pluses|plus)\b/i
+  ];
+
+  let preferredStartIdx = -1;
+
+  for (const regex of preferredHeadings) {
+    const match = jobDescription.match(regex);
+    if (match && match.index !== undefined) {
+      if (preferredStartIdx === -1 || match.index < preferredStartIdx) {
+        preferredStartIdx = match.index;
+      }
+    }
+  }
+
+  if (preferredStartIdx !== -1) {
+    const requiredText = jobDescription.substring(0, preferredStartIdx).trim();
+    const preferredText = jobDescription.substring(preferredStartIdx).trim();
+    return { requiredText, preferredText };
+  }
+
+  return { requiredText: jobDescription, preferredText: "" };
+}
+
+/**
+ * Validates semantic matching parameters.
+ */
+export function skillsMatch(a, b) {
+  let normA = normalize(a);
+  let normB = normalize(b);
+
+  if (!normA || !normB) return false;
+
+  if (semanticMapping[normA]) {
+    normA = normalize(semanticMapping[normA]);
+  }
+  if (semanticMapping[normB]) {
+    normB = normalize(semanticMapping[normB]);
+  }
+
+  return normA === normB;
+}
+
+/**
  * Groups related keywords into a single canonical representation.
- * 
- * @param {Array} keywords - Raw keyword array
- * @returns {Array} - Grouped and deduplicated keywords
+ * Added back to prevent Analysis.jsx import crashes.
  */
 export function groupKeywords(keywords) {
   const processed = processKeywords(keywords);
@@ -321,9 +397,6 @@ export function groupKeywords(keywords) {
 
 /**
  * Prioritizes missing keywords into High, Medium, and Low buckets.
- * 
- * @param {Array} keywords - Processed missing keyword array
- * @returns {Object} - { high: [], medium: [], low: [] }
  */
 export function prioritizeKeywords(keywords) {
   const highPriorityRegex = /\b(docker|ci\/cd|cloud|aws|azure|gcp|unit testing)\b/i;
@@ -346,215 +419,4 @@ export function prioritizeKeywords(keywords) {
   });
 
   return result;
-}
-
-/**
- * Scans resume text for predefined skills using rules matching categorizeSkills
- * and returns a flat array of detected skills.
- * 
- * @param {string} text - The resume text
- * @returns {Array<string>} - Array of matching skill names
- */
-export function extractSkillsFromText(text) {
-  if (!text || typeof text !== 'string') return [];
-  
-  const skillsMap = [
-    // Languages
-    { name: "JavaScript", regex: /\bjavascript\b/i },
-    { name: "TypeScript", regex: /\btypescript\b/i },
-    { name: "Python", regex: /\bpython\b/i },
-    { name: "Java", regex: /\bjava\b/i },
-    { name: "C++", regex: /\bc\+\+(?!\w)/i },
-    { name: "C#", regex: /\bc#(?!\w)/i },
-    { name: "Go", regex: /\b(golang|go\s+programming|go\s+language)\b/i },
-    { name: "C", regex: /\b(c\s+programming|c\s+language|clang)\b/i },
-    { name: "Rust", regex: /\brust\b/i },
-    { name: "Ruby", regex: /\bruby\b/i },
-    { name: "PHP", regex: /\bphp\b/i },
-    { name: "Swift", regex: /\bswift\b/i },
-    { name: "Kotlin", regex: /\bkotlin\b/i },
-    { name: "SQL", regex: /\bsql\b/i },
-    { name: "HTML", regex: /\bhtml5?\b/i },
-    { name: "CSS", regex: /\bcss3?\b/i },
-
-    // Frontend
-    { name: "React", regex: /\breact(\.js)?\b/i },
-    { name: "Angular", regex: /\bangular(\.js)?\b/i },
-    { name: "Vue.js", regex: /\bvue(\.js)?\b/i },
-    { name: "Next.js", regex: /\bnext(\.js)?\b/i },
-    { name: "Tailwind CSS", regex: /\btailwind(\s*css)?\b/i },
-    { name: "Bootstrap", regex: /\bbootstrap\b/i },
-    { name: "Vite", regex: /\bvite\b/i },
-    { name: "Redux", regex: /\bredux\b/i },
-    { name: "React Router", regex: /\breact\s*router\b/i },
-    { name: "Recharts", regex: /\brecharts\b/i },
-    { name: "Svelte", regex: /\bsvelte\b/i },
-    { name: "jQuery", regex: /\bjquery\b/i },
-
-    // Backend
-    { name: "Node", regex: /\bnode(\.js)?\b/i },
-    { name: "Express.js", regex: /\bexpress(\.js)?\b/i },
-    { name: "FastAPI", regex: /\bfastapi\b/i },
-    { name: "PostgreSQL", regex: /\bpostgres(ql)?\b/i },
-    { name: "MySQL", regex: /\bmysql\b/i },
-    { name: "MongoDB", regex: /\bmongodb\b/i },
-    { name: "Supabase", regex: /\bsupabase\b/i },
-    { name: "REST APIs", regex: /\brest\s*apis?\b/i },
-    { name: "API Development", regex: /\bapi\s*development\b/i },
-    { name: "Object-Oriented Programming", regex: /\bobject[- ]oriented\s*programming\b/i },
-    { name: "Authentication", regex: /\bauthentication( & authorization)?\b/i },
-    { name: "Django", regex: /\bdjango\b/i },
-    { name: "Flask", regex: /\bflask\b/i },
-    { name: "Spring Boot", regex: /\bspring(\s*boot)?\b/i },
-    { name: "GraphQL", regex: /\bgraphql\b/i },
-    { name: "Firebase", regex: /\bfirebase\b/i },
-    { name: "Redis", regex: /\bredis\b/i },
-
-    // Tools & Databases & Cloud
-    { name: "Git", regex: /\bgit\b/i },
-    { name: "GitHub", regex: /\bgithub\b/i },
-    { name: "Version Control", regex: /\bversion\s*control\b/i },
-    { name: "Vercel", regex: /\bvercel\b/i },
-    { name: "Docker", regex: /\bdocker\b/i },
-    { name: "AWS", regex: /\baws\b/i },
-    { name: "Azure", regex: /\bazure\b/i },
-    { name: "GCP", regex: /\bgcp\b/i },
-    { name: "CI/CD", regex: /\bci\/cd\b/i },
-    { name: "Jira", regex: /\bjira\b/i },
-    { name: "Postman", regex: /\bpostman\b/i },
-    { name: "Kubernetes", regex: /\bkubernetes\b/i },
-    { name: "Terraform", regex: /\bterraform\b/i },
-
-    // Concepts & Keywords
-    { name: "Agile", regex: /\bagile\b/i },
-    { name: "Scrum", regex: /\bscrum\b/i },
-    { name: "TDD", regex: /\btdd\b/i },
-    { name: "Unit Testing", regex: /\bunit\s*testing\b/i },
-    { name: "Microservices", regex: /\bmicroservices\b/i },
-    { name: "System Design", regex: /\bsystem\s*design\b/i },
-    { name: "Cloud Computing", regex: /\bcloud\s*computing\b/i },
-  ];
-
-  const detected = [];
-  skillsMap.forEach(skill => {
-    if (skill.regex.test(text)) {
-      detected.push(skill.name);
-    }
-  });
-
-  const uniqueSkills = Array.from(new Set(detected));
-  uniqueSkills.sort((a, b) => a.localeCompare(b));
-
-  return uniqueSkills;
-}
-
-/**
- * Extracts candidate name from resume text.
- */
-export function extractCandidateName(resumeText) {
-  if (!resumeText) return "Applicant";
-  const lines = resumeText.split('\n').map(l => l.trim()).filter(Boolean);
-  if (lines.length > 0) {
-    const firstLine = lines[0];
-    if (firstLine.length > 1 && firstLine.length < 50 && !/\b(resume|cv|curriculum\s*vitae)\b/i.test(firstLine)) {
-      return firstLine;
-    }
-  }
-  return "Applicant";
-}
-
-/**
- * Extracts job role from job description or resume.
- */
-export function extractJobRole(jobDescription, resumeText) {
-  if (jobDescription) {
-    const lines = jobDescription.split('\n').map(l => l.trim()).filter(Boolean);
-    if (lines.length > 0) {
-      for (const line of lines) {
-        if (line.length > 3 && line.length < 60 && !/\b(job\s*description|job\s*posting|requirements)\b/i.test(line)) {
-          return line;
-        }
-      }
-    }
-  }
-  const lines = resumeText.split('\n').map(l => l.trim()).filter(Boolean);
-  for (let i = 1; i < Math.min(5, lines.length); i++) {
-    const line = lines[i];
-    if (/\b(developer|engineer|analyst|manager|designer|consultant|specialist|student|graduate)\b/i.test(line) && line.length < 50) {
-      return line;
-    }
-  }
-  return "Applicant";
-}
-
-/**
- * Splits a Job Description text into Required and Preferred qualifications/sections.
- */
-export function parseJobDescription(jobDescription) {
-  if (!jobDescription) {
-    return { requiredText: "", preferredText: "" };
-  }
-
-  const preferredHeadings = [
-    /\b(preferred\s+(qualifications|skills|experience|requirements|criteria|attributes)|nice\s*to\s*haves?|bonus\s+(skills|points|qualifications)|desired\s+(qualifications|skills|experience|requirements)|pluses|plus)\b/i
-  ];
-
-  let preferredStartIdx = -1;
-
-  for (const regex of preferredHeadings) {
-    const match = jobDescription.match(regex);
-    if (match && match.index !== undefined) {
-      if (preferredStartIdx === -1 || match.index < preferredStartIdx) {
-        preferredStartIdx = match.index;
-      }
-    }
-  }
-
-  if (preferredStartIdx !== -1) {
-    const requiredText = jobDescription.substring(0, preferredStartIdx).trim();
-    const preferredText = jobDescription.substring(preferredStartIdx).trim();
-    return { requiredText, preferredText };
-  }
-
-  return { requiredText: jobDescription, preferredText: "" };
-}
-
-/**
- * Determines if two skill strings match semantically or by substring containment.
- * 
- * @param {string} a - The first skill string
- * @param {string} b - The second skill string
- * @returns {boolean} - True if they match semantically, false otherwise
- */
-export function skillsMatch(a, b) {
-  let normA = normalize(a);
-  let normB = normalize(b);
-
-  if (!normA || !normB) return false;
-
-  // Apply semantic mapping to clean/canonical form
-  if (semanticMapping[normA]) {
-    normA = normalize(semanticMapping[normA]);
-  }
-  if (semanticMapping[normB]) {
-    normB = normalize(semanticMapping[normB]);
-  }
-
-  // Exact Match
-  if (normA === normB) return true;
-
-  // Safe substring/containment check using word boundary
-  // Only check if length of shorter string is >= 4 to avoid false matches (like "go", "c", "sql", etc.)
-  const lenA = normA.length;
-  const lenB = normB.length;
-  const shorter = lenA < lenB ? normA : normB;
-  const longer = lenA < lenB ? normB : normA;
-
-  if (shorter.length >= 4) {
-    const escaped = shorter.replace(/[-[\]{}()*+?.,\\^$|#]/g, '\\$&');
-    const regex = new RegExp('\\b' + escaped + '\\b', 'i');
-    if (regex.test(longer)) return true;
-  }
-
-  return false;
 }
