@@ -8,12 +8,14 @@
 An intelligent Applicant Tracking System (ATS) Resume Analyzer that evaluates resumes against job descriptions, identifies missing keywords, calculates comprehensive ATS compatibility scores, and generates downloadable professional PDF reports.
 
 ## 🚀 Live Links
+
 * **Live Application:** [https://ats-resume-analyzer-kohl.vercel.app](https://ats-resume-analyzer-kohl.vercel.app)
 * **GitHub Repository:** [https://github.com/harshita7126/ATS-Resume-Analyzer](https://github.com/harshita7126/ATS-Resume-Analyzer)
 
 ---
 
 ## 🎯 Try It Yourself
+
 1. **Upload** your PDF resume.
 2. **Paste** a target job description (optional).
 3. **Analyze** to review immediate skill breakdowns and metrics.
@@ -22,6 +24,7 @@ An intelligent Applicant Tracking System (ATS) Resume Analyzer that evaluates re
 ---
 
 ## ✨ Features
+
 * **PDF Resume Upload & Parsing:** Extract raw data seamlessly from text-based PDF resumes.
 * **Deterministic ATS Scoring Engine:** Processes metrics via a localized mathematical calculation layer (`scoreCalculator.js`) to guarantee consistent, identical score outputs across page refreshes.
 * **Student & Graduate Calibration:** Features evaluation adjustments that reward structural academic milestones—such as a high CGPA, B.Tech coursework, hackathons, and algorithmic profiles (CodeChef, HackerRank)—ensuring student resumes are fairly assessed.
@@ -36,15 +39,19 @@ An intelligent Applicant Tracking System (ATS) Resume Analyzer that evaluates re
 ## 📸 Screenshots
 
 ### Welcome Dashboard
+
 ![Dashboard](./screenshots/dashboard.png)
 
 ### Resume Upload & Job Description Parser
+
 ![Upload Page](./screenshots/upload-page.png)
 
 ### ATS Deep Analysis Dashboard
+
 ![Analysis Results](./screenshots/analysis-results.png)
 
 ### Generated PDF Report Download
+
 ![PDF Report](./screenshots/pdf-report.png)
 
 ---
@@ -52,6 +59,7 @@ An intelligent Applicant Tracking System (ATS) Resume Analyzer that evaluates re
 ## 💻 Tech Stack
 
 ### Frontend & Utilities
+
 * **React.js** & **Vite**
 * **JavaScript (ES6+)**
 * **Tailwind CSS** (v4 interface styling)
@@ -59,6 +67,7 @@ An intelligent Applicant Tracking System (ATS) Resume Analyzer that evaluates re
 * **Recharts** (Visual analytics graphs)
 
 ### Document Processing & AI Integration
+
 * **PDF.js** (Resume text extraction)
 * **jsPDF**, **jsPDF AutoTable**, & **html2canvas** (Report generation)
 * **Google Gemini API** (`@google/genai` model interaction)
@@ -66,6 +75,7 @@ An intelligent Applicant Tracking System (ATS) Resume Analyzer that evaluates re
 ---
 
 ## ⚙️ How It Works
+
 1. **Document Upload:** The user loads a PDF resume file and optionally inputs text from a job description.
 2. **Text Processing:** The browser parses raw strings and isolates core technical phrases.
 3. **Keyword Matching:** The application evaluates candidate technologies against job requirements.
@@ -78,28 +88,34 @@ An intelligent Applicant Tracking System (ATS) Resume Analyzer that evaluates re
 ## 🛠️ Installation & Local Setup
 
 ### 1. Clone the Repository
+
 ```bash
 git clone https://github.com/harshita7126/ATS-Resume-Analyzer.git
 cd ATS-Resume-Analyzer
 ```
 
 ### 2. Install Project Dependencies
+
 ```bash
 npm install
 ```
 
 ### 3. Configure Environment Variables
+
 Create a `.env` file in the root directory of the project and paste your Gemini API Key inside:
+
 ```env
 VITE_GEMINI_API_KEY=your_api_key_here
 ```
 
 ### 4. Run the Development Server
+
 ```bash
 npm run dev
 ```
 
 ### 5. Production Compilations
+
 ```bash
 # Run syntax and code validation checks
 npm run lint
@@ -114,6 +130,7 @@ npm run preview
 ---
 
 ## 📂 Project Structure
+
 ```plaintext
 ATS-Resume-Analyzer
 │
@@ -142,6 +159,7 @@ ATS-Resume-Analyzer
 ---
 
 ## 📊 ATS Evaluation Metrics
+
 Resumes are evaluated transparently across five balanced data vectors:
 
 * **Keywords Match:** Relative requirement density scaling.
@@ -153,6 +171,7 @@ Resumes are evaluated transparently across five balanced data vectors:
 ---
 
 ## 🔮 Future Roadmap
+
 * **Multi-resume comparative tracking interfaces:** Side-by-side analysis comparison.
 * **Parallel job description batch evaluations:** Match a resume against multiple jobs.
 * **Historical score tracking and resume progress analytics:** Track score progression over time.
@@ -161,6 +180,7 @@ Resumes are evaluated transparently across five balanced data vectors:
 ---
 
 ## 👥 Author
+
 **Harshita Labba** - *Computer Science & Engineering Student*
 
 * **GitHub:** [@harshita7126](https://github.com/harshita7126)
@@ -169,4 +189,5 @@ Resumes are evaluated transparently across five balanced data vectors:
 ---
 
 ## 📄 License
+
 This project is licensed under the MIT License.
