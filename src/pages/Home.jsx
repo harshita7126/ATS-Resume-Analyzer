@@ -15,7 +15,7 @@ export default function Home() {
         Optimize Your Resume for <span className="text-primary-600 dark:text-primary-400">Applicant Tracking Systems</span>
       </h1>
       
-      <p className="mb-10 max-w-2xl text-lg text-text-muted">
+      <p className="max-w-2xl mx-auto text-center text-text-muted text-lg mt-4 mb-10">
         Get instant feedback, discover missing keywords, and improve your chances of landing your dream job with our advanced resume analyzer.
       </p>
       

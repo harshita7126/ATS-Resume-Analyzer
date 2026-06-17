@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { NavLink } from 'react-router-dom';
 import { Home, Upload, FileText, Info, Menu, X, Sun, Moon } from 'lucide-react';
 import { cn } from '../../utils/cn';
+import logo from '../../../screenshots/logo.jpg';
 
 const navigation = [
   { name: 'Dashboard', href: '/', icon: Home },
@@ -42,10 +43,12 @@ export default function MobileNav({ theme, toggleTheme }) {
             <Menu className="h-6 w-6" />
           </button>
           <div className="ml-3 flex items-center gap-2.5">
-            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary-600 text-white text-xs font-bold">
-              A
-            </div>
-            <span className="text-base font-semibold text-text-main truncate max-w-[150px] xs:max-w-none">ATS Resume Analyzer</span>
+            <img 
+              src={logo} 
+              alt="ATS Resume Analyzer Logo" 
+              className="h-9 w-9 rounded-lg object-cover shrink-0" 
+            />
+            <span className="text-base font-semibold text-text-main truncate max-w-[150px] xs:max-w-none leading-none">ATS Resume Analyzer</span>
           </div>
         </div>
 
@@ -86,11 +89,13 @@ export default function MobileNav({ theme, toggleTheme }) {
       >
         {/* Drawer header */}
         <div className="flex items-center justify-between px-4 py-5 border-b border-border">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-600 text-white font-bold">
-              A
-            </div>
-            <span className="text-lg font-semibold text-text-main">ATS Resume Analyzer</span>
+          <div className="flex items-center gap-3">
+            <img 
+              src={logo} 
+              alt="ATS Resume Analyzer Logo" 
+              className="h-12 w-12 rounded-xl object-cover shrink-0" 
+            />
+            <span className="text-lg font-semibold text-text-main leading-tight">ATS Resume Analyzer</span>
           </div>
           <button
             onClick={handleClose}

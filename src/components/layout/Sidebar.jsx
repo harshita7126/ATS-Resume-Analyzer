@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import { Home, Upload, FileText, Info, Sun, Moon } from 'lucide-react';
 import { cn } from '../../utils/cn';
+import logo from '../../../screenshots/logo.jpg';
 
 const navigation = [
   { name: 'Dashboard', href: '/', icon: Home },
@@ -11,11 +12,13 @@ const navigation = [
 export default function Sidebar({ theme, toggleTheme }) {
   return (
     <div className="flex h-full w-64 flex-col border-r border-border bg-surface px-4 py-6">
-      <div className="mb-8 flex items-center gap-3 px-2">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-600 text-white font-bold">
-          A
-        </div>
-        <span className="text-lg font-semibold text-text-main">ATS Resume Analyzer</span>
+      <div className="mb-8 flex items-center gap-3 w-full pt-6 pl-5">
+        <img 
+          src={logo} 
+          alt="ATS Resume Analyzer Logo" 
+          className="h-12 w-12 rounded-xl object-cover shrink-0" 
+        />
+        <span className="text-lg font-semibold text-text-main leading-tight">ATS Resume Analyzer</span>
       </div>
 
       <nav className="flex flex-1 flex-col gap-1">
