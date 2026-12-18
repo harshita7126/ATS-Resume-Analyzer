@@ -15,7 +15,6 @@
  * retried up to 3 times with a 2-second delay between attempts.
  */
 
-import { GoogleGenAI } from "@google/genai";
 import { 
   processKeywords, 
   categorizeSkills, 
@@ -30,14 +29,6 @@ import {
   calculateWeightedResumeMatch, 
   calculateDeterministicBreakdown 
 } from "../utils/scoreCalculator";
-
-/**
- * Initialize the Gemini client.
- * Uses the new unified @google/genai SDK (not the deprecated @google/generative-ai).
- */
-const ai = new GoogleGenAI({
-  apiKey: import.meta.env.VITE_GEMINI_API_KEY,
-});
 
 /**
  * Attempts to extract a JSON object from a string that may contain
@@ -113,12 +104,6 @@ function deduplicateFeedback(list) {
 
 export async function analyzeResume(resumeText, jobDescription = "") {
   console.log("aiService.js: analyzeResume entry - resumeText.length:", resumeText?.length);
-  // Guard: API key must be configured
-  if (!import.meta.env.VITE_GEMINI_API_KEY) {
-    throw new Error(
-      "Missing Gemini API Key. Please configure VITE_GEMINI_API_KEY."
-    );
-  }
 
   const prompt = `
 You are an objective, precise, and highly reliable ATS (Applicant Tracking System) backend parser. Your sole job is to extract data from the provided Resume Text, compare it systematically against the Job Description (JD), and return a standardized, clean data structure.
@@ -181,35 +166,27 @@ ${resumeText}
 `;
 
   try {
-    let response;
+    const apiResponse = await fetch("/api/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt }),
+    });
 
-    // Retry up to 3 times for temporary Gemini outages
-    for (let attempt = 1; attempt <= 3; attempt++) {
-      try {
-        response = await ai.models.generateContent({
-          model: "gemini-2.5-flash",
-          contents: prompt,
-          config: {
-            responseMimeType: "application/json",
-            temperature: 0,
-          },
-        });
-
-        break; // Success — exit retry loop
-      } catch (err) {
-        if (attempt === 3) {
-          throw err; // All retries exhausted — propagate the error
-        }
-
-        // Wait 2 seconds before retrying
-        await new Promise((resolve) =>
-          setTimeout(resolve, 2000)
-        );
-      }
+    if (!apiResponse.ok) {
+      const errData = await apiResponse.json().catch(() => ({}));
+      const errMsg =
+        errData?.error || `API request failed with status ${apiResponse.status}`;
+      throw new Error(
+        errMsg.includes(String(apiResponse.status))
+          ? errMsg
+          : `${apiResponse.status}: ${errMsg}`
+      );
     }
 
+    const data = await apiResponse.json();
+
     // Guard: Ensure we got a text response from Gemini
-    const resultText = response?.text;
+    const resultText = data?.text;
     if (!resultText || typeof resultText !== "string" || resultText.trim().length === 0) {
       throw new Error("Gemini returned an empty response. Please try again.");
     }
